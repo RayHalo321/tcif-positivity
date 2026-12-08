@@ -2,7 +2,7 @@ name: Publish TC-IF report
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml']
+    paths: ['.github/workflows/pages.yml', 'index.html']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
           cat parts/report.part-* > report.tar.gz
           echo '580788ba43224ead254ec87b919693dd18f56b47e5f6d03cded1ce1b91c9f394  report.tar.gz' | sha256sum --check
           tar -xzf report.tar.gz -C site
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/index.html?ref=$GITHUB_SHA" > site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

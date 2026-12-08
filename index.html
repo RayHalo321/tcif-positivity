@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TC / IF 阳性细胞比例评估</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #173038;
+        --muted: #4d666b;
+        --edge: #d5e1df;
+        --green: #08655d;
+        --wash: #edf5f2;
+        --bad: #a14035;
+        --good: #096445;
+        --opacity: 0.78;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: #f2f5f5;
+        color: var(--ink);
+        font:
+          15px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+      }
+      main {
+        max-width: 1590px;
+        margin: auto;
+        padding: 26px clamp(12px, 3vw, 50px) 46px;
+      }
+      header,
+      .row,
+      .tools,
+      nav,
+      .tabs,
+      .keys {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(22px, 2.4vw, 36px);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p + p {
+        margin-top: 4px;
+      }
+      label,
+      small,
+      figcaption,
+      .muted,
+      summary {
+        color: var(--muted);
+      }
+      select,
+      button {
+        font: inherit;
+        color: var(--ink);
+        cursor: pointer;
+        border: 1px solid #afc5c1;
+        border-radius: 7px;
+        background: white;
+        padding: 5px 9px;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      .point:focus {
+        outline: 3px solid #3987d0;
+      }
+      button[aria-pressed='true'],
+      .active {
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+      }
+      .tabs,
+      .pills {
+        display: inline-flex;
+        gap: 3px;
+        background: #e2ebe8;
+        border-radius: 9px;
+        padding: 3px;
+      }
+      .tabs button,
+      .pills button {
+        border-color: transparent;
+        background: transparent;
+      }
+      .tabs button[aria-pressed='true'],
+      .pills button[aria-pressed='true'] {
+        background: var(--green);
+      }
+      .tools,
+      .panel,
+      .summary,
+      .drawer {
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        background: white;
+        padding: 15px 19px;
+        margin-bottom: 12px;
+      }
+      .tools {
+        gap: 14px;
+      }
+      .tools label {
+        font-weight: 600;
+      }
+      .summary {
+        background: var(--wash);
+        border-left: 4px solid var(--green);
+      }
+      .summary strong {
+        color: #084f49;
+      }
+      .explain {
+        margin-top: 7px;
+        font-size: 14px;
+        color: #315751;
+      }
+      .row {
+        margin-bottom: 10px;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #e3eae8;
+      }
+      th {
+        background: #f5f8f7;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      td {
+        vertical-align: top;
+      }
+      td small,
+      figcaption {
+        display: block;
+        font-size: 12px;
+      }
+      td strong {
+        font-size: 16px;
+      }
+      td .good,
+      .good {
+        color: var(--good);
+      }
+      td .bad,
+      .bad {
+        color: var(--bad);
+      }
+      .tip {
+        display: inline-grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px solid #a6b9b6;
+        font-size: 10px;
+        cursor: help;
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .chart {
+        min-width: 0;
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        padding: 9px;
+      }
+      .chart svg {
+        display: block;
+        width: 100%;
+        height: 255px;
+      }
+      .axis {
+        stroke: #8ca5a4;
+        stroke-width: 1;
+      }
+      .grid {
+        stroke: #dce6e3;
+      }
+      .tick {
+        font: 11px system-ui;
+        fill: #51676e;
+      }
+      .point {
+        cursor: pointer;
+      }
+      .point:hover {
+        stroke: #193840;
+        stroke-width: 2;
+      }
+      .tipBox {
+        position: fixed;
+        pointer-events: none;
+        background: #173038;
+        color: white;
+        padding: 6px 10px;
+        border-radius: 5px;
+        z-index: 8;
+        font-size: 13px;
+      }
+      .keys {
+        font-size: 12px;
+        color: var(--muted);
+        gap: 12px;
+      }
+      .keys span::before {
+        content: '';
+        display: inline-block;
+        background: var(--c);
+        width: 10px;
+        height: 10px;
+        margin-right: 4px;
+        border-radius: 3px;
+      }
+      .strip {
+        display: grid;
+        gap: 9px;
+        grid-template-columns: repeat(6, minmax(135px, 1fr));
+        min-width: 860px;
+      }
+      .five {
+        grid-template-columns: repeat(5, minmax(135px, 1fr));
+        min-width: 720px;
+      }
+      .tile {
+        min-width: 0;
+      }
+      .tile b {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 14px;
+      }
+      .tile img {
+        display: block;
+        width: 100%;
+        border-radius: 5px;
+      }
+      .photo {
+        position: relative;
+        background: #090a0e;
+        border-radius: 5px;
+        cursor: zoom-in;
+      }
+      .photo canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: var(--opacity);
+        pointer-events: none;
+      }
+      .hideContours canvas.overlay {
+        opacity: 0;
+      }
+      .tile.selected .photo {
+        outline: 3px solid #09867d;
+      }
+      .tile.selected b {
+        color: var(--green);
+      }
+      .case {
+        display: grid;
+        grid-template-columns: minmax(170px, 1fr) 3fr;
+        gap: 16px;
+        border-top: 1px solid var(--edge);
+        padding: 14px 0;
+      }
+      .triptych {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        max-width: 790px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 13px;
+        margin: 3px 4px 3px 0;
+        background: #f6ded8;
+        color: #973a2b;
+      }
+      .under {
+        background: #deebf9;
+        color: #315778;
+      }
+      .count {
+        background: #f8ead1;
+        color: #7a551e;
+      }
+      details {
+        margin-top: 5px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      input[type='range'] {
+        accent-color: var(--green);
+        vertical-align: middle;
+      }
+      dialog {
+        border: 0;
+        border-radius: 12px;
+        max-height: 96vh;
+        max-width: 95vw;
+      }
+      dialog::backdrop {
+        background: #122124bd;
+      }
+      dialog .tile {
+        width: min(72vh, 80vw);
+      }
+      dialog button {
+        float: right;
+      }
+      .drawer a {
+        color: var(--green);
+        margin-right: 12px;
+      }
+      .drawer p {
+        margin: 7px 0;
+      }
+      .selectedPoint {
+        stroke: #123f41;
+        stroke-width: 2.5;
+      }
+      #scores th small { display: block; color: var(--muted); font-weight: normal; }
+      #testNotes { font-size: 13px; }
+      #test .chart .keys { margin: 8px 0 2px; }
+      #test .chart svg { width: 100%; height: auto; }
+      #test .bar-value { font-size: 11px; font-variant-numeric: tabular-nums; }
+      #conclusion ul { padding-left: 1.2em; margin: 0; }
+      #conclusion li + li { margin-top: 4px; }
+      #scores .winner { color: var(--green); font-size: 12px; margin-left: 4px; }
+      #tune .chart-notes { margin: 8px 0 0; padding-left: 1.6em; }
+      #tune .chart-notes li + li { margin-top: 3px; }
+      #tuneReference { margin: 0 0 10px; padding: 7px 10px; background: var(--wash); border-radius: 5px; }
+      #loso th small, #tuneStrip figcaption span { display: block; }
+      #loso th small { font-weight: normal; }
+      #loso td small { color: var(--muted); }
+      .plotNote {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      @media (max-width: 760px) {
+        .charts,
+        .case {
+          grid-template-columns: 1fr;
+        }
+        .tools,
+        .panel {
+          padding: 11px;
+        }
+        .tabs button {
+          font-size: 13px;
+        }
+        .chart svg {
+          height: 225px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>TC / IF 阳性细胞比例评估</h1>
+        <nav class="tabs" aria-label="评估阶段">
+          <button id="toTune">调整集 · 阈值搜索与标定</button
+          ><button id="toTest">测试集 · 锁定结果与看图</button>
+        </nav>
+      </header>
+      <div class="tools">
+        <label
+          >蛋白
+          <select id="protein"></select></label
+        ><label
+          >区域
+          <select id="region">
+            <option>TC+IF</option>
+            <option>TC</option>
+            <option>IF</option>
+          </select></label
+        ><label
+          >切片
+          <select id="slide"></select></label
+        ><label
+          >分割口径
+          <select id="mode">
+            <option value="e2e">端到端</option>
+            <option value="fixed">固定真实核框</option>
+          </select></label
+        >
+      </div>
+      <section id="tune" hidden>
+        <div class="summary" id="tuneIntro"></div>
+        <div class="panel">
+          <div class="row">
+            <h2>不同判阳阈值下的误差变化（调整集）</h2>
+            <label
+              >纵轴
+              <select id="metric">
+                <option value="mae">平均误差 MAE (pp)</option>
+                <option value="bias">整体偏差 Bias (pp)</option>
+                <option value="r">片内相关 r</option>
+              </select></label
+            >
+          </div>
+          <div id="curveKeys" class="keys"></div>
+          <div id="curve" class="chart"></div>
+          <ol class="plotNote chart-notes">
+            <li><strong>竖虚线（0.50）</strong>表示直接沿用真实 CODEX 的判阳标准（不调阈值）。<strong>实心圆点</strong>表示该模型在全部调整片上选定的判阳阈值。</li>
+            <li id="constantNote"></li>
+            <li>表中的 <strong>Baseline</strong> 是根据 H&E 图像做预测的基础版虚拟染色模型。“猜常数基线”对每张图都报同一个数。</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <h2>直观演示：改变判阳阈值，同一视野的阳性判定怎么变？</h2>
+            <nav>
+              <label
+                >模型
+                <select id="stripModel"></select></label
+              ><label
+                >视野
+                <select id="tuneKey"></select
+              ></label>
+            </nav>
+          </div>
+          <p id="tuneReference" hidden></p>
+          <div class="scroll"><div id="tuneStrip" class="strip five"></div></div>
+          <p id="stripNote" class="plotNote"></p>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <h2>跨片稳定性检验与最终锁定阈值</h2>
+            <a id="lockCsv" download="判阳阈值锁定表.csv">下载阈值锁定表 (CSV)</a>
+          </div>
+          <p class="plotNote" id="stabilityNote"></p>
+          <div class="scroll"><table id="loso"></table></div>
+        </div>
+      </section>
+      <section id="test">
+        <div class="summary" id="conclusion"></div>
+        <div class="panel">
+          <div class="row">
+            <h2>测试集核心成绩单（使用上一页锁定的阈值）</h2>
+            <small id="coverage"></small>
+          </div>
+          <div class="scroll"><table id="scores"></table></div>
+          <div class="explain" id="testNotes">
+            <p id="testConstant"></p>
+            <p><strong>借用真实核框</strong>是把真实 CODEX 切出的细胞轮廓套在同一张预测蛋白图上重新算分，观察换框能让误差减少多少。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <h2>误差拆解：错在哪些视野、哪几张切片？</h2>
+            <label
+              >分析模型
+              <select id="model"></select
+            ></label>
+          </div>
+          <div class="charts">
+            <div class="chart">
+              <h3>每个视野：模型预测 vs 真实实测</h3>
+              <p class="plotNote">虚线表示完全猜中。点在虚线下方表示预测偏低，上方表示偏高。点击圆点可查看该视野的染色图。</p>
+              <div id="slideKeys" class="keys" aria-label="圆点颜色对应的测试切片"></div>
+              <div id="scatter"></div>
+            </div>
+            <div class="chart">
+              <h3>按切片拆开看：每张片的平均误差与偏高/偏低</h3>
+              <p class="plotNote">绿柱越短，预测越准。棕柱向上表示整体偏高，向下表示整体偏低。柱旁数值的单位是百分点。</p>
+              <div class="keys" aria-label="柱形颜色对应的指标">
+                <span style="--c: #18796d">平均误差 MAE</span><span style="--c: #ba8050">整体偏差 Bias</span>
+              </div>
+              <div id="bars"></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" id="compare">
+          <div class="row">
+            <h2>同位置 · 四模型染色对照</h2>
+            <nav>
+              <label
+                >视野
+                <select id="testKey"></select></label
+              ><label
+                >轮廓透明度 <input id="opacity" type="range" min="0" max="100" value="78" /><output
+                  id="opVal"
+                  >78%</output
+                ></label
+              >
+            </nav>
+          </div>
+          <div class="row">
+            <div class="keys">
+              <span style="--c: #5741dc">DAPI 核</span><span style="--c: #d59d4d">目标蛋白</span
+              ><span style="--c: #ffe14a">亮黄粗框 · 阳性</span
+              ><span style="--c: #b8c2c6">灰白细框 · 阴性</span>
+            </div>
+            <small>点击放大 · 按住空格隐藏轮廓</small>
+          </div>
+          <div class="scroll"><div class="strip" id="testStrip"></div></div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <h2>典型视野 <small id="caseModel"></small></h2>
+            <nav id="bands" class="pills">
+              <button data-band="worst">误差最大 5 窗</button
+              ><button data-band="middle">中等误差 5 窗</button
+              ><button data-band="best">表现较好 5 窗</button>
+            </nav>
+          </div>
+          <div id="cases"></div>
+        </div>
+      </section>
+      <details class="drawer">
+        <summary>方法与指标说明</summary>
+        <div id="methods"></div>
+        <p id="example"></p>
+        <nav>
+          <a href="metrics.csv">总览 CSV</a><a href="per_slide.csv">逐片 CSV</a
+          ><a href="windows_tune.csv">调整集逐窗</a
+          ><a href="windows_test.csv" id="testLink">测试集逐窗</a>
+        </nav>
+      </details>
+    </main>
+    <dialog id="zoom">
+      <button id="closeZoom">关闭</button>
+      <div id="big"></div>
+    </dialog>
+    <div class="tipBox" id="tip" hidden></div>
+    <script src="data.js"></script>
+    <script src="views.js"></script>
+    <script>
+      'use strict';
+      const D = window.REPORT,
+        L = D.lock,
+        views = new Map(viewList.map((v) => [v.key, v])),
+        $ = (id) => document.getElementById(id),
+        val = (id) => $(id).value;
+      const names = {
+        baseline: 'Baseline',
+        codex_zscore: 'CODEX Z-score',
+        clean_zscore_ccc05: 'CCC 0.5',
+        clean_zscore_ccc10: 'CCC 1.0',
+      };
+      const palette = ['#137e73', '#ba7136', '#7863aa', '#377da6', '#b65578'];
+      const name = (m) => names[m] || m,
+        fmt = (n, k = 2) => (Number.isFinite(n) ? n.toFixed(k) : 'N/A'),
+        sign = (n) => (n > 0 ? '+' : '') + fmt(n);
+      const threshold = (m) => L.thresholds[m][val('protein')].threshold,
+        grid = L.contract.grid;
+      const metrics = D.metrics.map((a) => Object.fromEntries(D.fields.map((k, i) => [k, a[i]])));
+      const windows = D.windows.map(([key, model, protein, mode, g, n, p, k]) => ({
+        key,
+        model,
+        protein,
+        mode,
+        g,
+        n,
+        p,
+        k,
+        view: views.get(key),
+        gt: (100 * g) / n,
+        pred: (100 * p) / k,
+        error: 100 * (p / k - g / n),
+      }));
+      let tab = D.tuneOnly ? 'tune' : 'test',
+        band = 'worst';
+      function el(tag, text, cls) {
+        const e = document.createElement(tag);
+        if (text != null) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      }
+      function attr(e, a) {
+        for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+        return e;
+      }
+      function options(id, entries) {
+        const s = $(id),
+          old = s.value;
+        s.replaceChildren(...entries.map((x) => new Option(x[1], x[0])));
+        if (entries.some((x) => x[0] === old)) s.value = old;
+      }
+      function paragraph(host, text, cls) {
+        host.append(el('p', text, cls));
+      }
+      function mean(a) {
+        return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+      }
+      function median(a) {
+        if (!a.length) return null;
+        const b = a.slice().sort((x, y) => x - y),
+          k = Math.floor(b.length / 2);
+        return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2;
+      }
+      function slices(split) {
+        return [
+          ...new Set(metrics.filter((r) => r.split === split && r.slide !== '全部').map((r) => r.slide)),
+        ].sort((a, b) => a.localeCompare(b, 'zh', { numeric: true }));
+      }
+      function selected(v) {
+        return (
+          (val('region') === 'TC+IF' || v.region === val('region')) &&
+          (val('slide') === '全部' || v.slide === val('slide'))
+        );
+      }
+      function rows(split, m) {
+        return windows.filter(
+          (r) =>
+            r.view.split === split &&
+            r.model === m &&
+            r.mode === val('mode') &&
+            r.protein === val('protein') &&
+            selected(r.view),
+        );
+      }
+      function stat(split, m, rule = 'calibrated', slide = val('slide'), mode = val('mode')) {
+        return metrics.find(
+          (r) =>
+            r.split === split &&
+            r.model === m &&
+            r.protein === val('protein') &&
+            r.mode === mode &&
+            r.region === val('region') &&
+            r.slide === slide &&
+            r.rule === rule,
+        );
+      }
+      function tone(x) {
+        return x < -0.005 ? 'good' : x > 0.005 ? 'bad' : '';
+      }
+      function cell(row, main, note) {
+        const td = el('td');
+        td.append(el('strong', main));
+        if (note) td.append(el('small', note));
+        row.append(td);
+        return td;
+      }
+      function heading(table, labels) {
+        const tr = el('tr');
+        for (const [label, hint] of labels) {
+          const th = el('th', label);
+          if (hint) {
+            const tip = el('span', '?', 'tip');
+            attr(tip, { title: hint, tabindex: 0, 'aria-label': hint });
+            th.append(' ', tip);
+          }
+          tr.append(th);
+        }
+        table.replaceChildren(tr);
+      }
+      function noData(host) {
+        host.replaceChildren(el('p', tab === 'test' ? '当前筛选没有有效测试视野。' : '当前筛选没有共同可评视野。', 'muted'));
+      }
+      function errorComparison(gain) {
+        if (!Number.isFinite(gain)) return '暂无结果';
+        if (Math.abs(gain) < 0.005) return '误差相同';
+        return (gain > 0 ? '少错 ' : '多错 ') + fmt(Math.abs(gain)) + ' pp';
+      }
+
+      function segmentationSummary(modelRows) {
+        const drops = modelRows.map(r => r.e2e_minus_fixed_mae_pp).filter(Number.isFinite);
+        if (!drops.length) return '当前视野不足以比较两种核框。';
+        const low = Math.min(...drops), high = Math.max(...drops);
+        let change;
+        if (Math.max(Math.abs(low), Math.abs(high)) < 0.005) change = '平均误差持平';
+        else if (low >= 0) change = (high < 3 ? '误差仅降 ' : '误差降 ') + fmt(low) + '–' + fmt(high) + ' pp';
+        else if (high <= 0) change = '误差升 ' + fmt(-high) + '–' + fmt(-low) + ' pp';
+        else change = '有的模型少错（最多 ' + fmt(high) + ' pp），有的多错（最多 ' + fmt(-low) + ' pp）';
+        let reading = '换框带来的降幅小于 3 pp，可优先核查蛋白预测。';
+        if (high <= 0) reading = '换框未减少平均误差，可优先核查蛋白预测。';
+        else if (low >= 3) reading = '各模型都少错至少 3 pp，核分割对结果有明显影响。';
+        else if (high >= 3) reading = '部分模型少错至少 3 pp，值得检查这些模型的漏核或核粘连。';
+        return '借用真实核框后，' + change + '。' + reading;
+      }
+
+      function renderScores() {
+        const modelRows = D.models.map(m => stat('test', m));
+        const reference = modelRows[0], rs = rows('test', D.models[0]);
+        const best = modelRows.filter(r => Number.isFinite(r.mae_pp)).sort((a,b) => a.mae_pp - b.mae_pp)[0];
+        const winners = best ? modelRows.filter(r => Math.abs(r.mae_pp - best.mae_pp) < 1e-12 && Number.isFinite(r.mae_pp)) : [];
+        const modelsHaveDifferentCounts = new Set(modelRows.map(r => r.n_valid)).size > 1;
+        const summary = $('conclusion');
+        if (best) {
+          $('model').value = best.model;
+          const list = el('ul');
+          const nSlides = new Set(rs.map(r => r.view.slide)).size;
+          const ownRatios = D.models.map(m => stat('test', m, 'calibrated', val('slide'), 'e2e').cell_count_ratio)
+            .filter(Number.isFinite).map(ratio => 100 * ratio);
+          const ratioRange = ownRatios.length ? fmt(Math.min(...ownRatios),1) + '%–' + fmt(Math.max(...ownRatios),1) + '%' : '暂无结果';
+          const bestText = winners.length > 1 ? winners.map(r => name(r.model)).join('、') + ' 并列最低' : name(best.model) + ' 平均误差最低';
+          const bestDetails = winners.length > 1 ? '以 ' + name(best.model) + ' 为例，' : '';
+          const bullets = [
+            ['考卷范围', nSlides + ' 张独立测试片，共 ' + reference.n_paired + ' 个有效视野（已剔除真实细胞核少于 ' +
+              L.contract.min_cells + ' 个的视野）。实测阳性率平均 ' + fmt(reference.gt_mean_pct) +
+              '%（中位数 ' + fmt(median(rs.map(r => r.gt))) + '%）。'],
+            ['谁最准', bestText + '（' + fmt(best.mae_pp) + ' pp），比闭眼猜常数' + errorComparison(best.gain_pp) +
+              '。' + bestDetails + '片内相关性 r = ' + fmt(best.pearson) + '，锁定阈值 ' + fmt(best.threshold) +
+              (best.threshold === 0.5 ? '（与默认 0.50 相同）' : '') + '。'],
+            ['主要短板', modelRows.length + ' 个模型自行分割时，细胞核检出率为 ' + ratioRange + '（预测核总数 ÷ 实测核总数）。' +
+              segmentationSummary(modelRows)],
+          ];
+          for (const [label, body] of bullets) {
+            const item = el('li');
+            item.append(el('strong', label + '：'), body);
+            list.append(item);
+          }
+          summary.replaceChildren(list);
+        } else noData(summary);
+        $('coverage').textContent = '统计范围：共 ' + reference.n_paired + ' 个有效视野';
+        $('testConstant').replaceChildren(el('strong', '“猜常数”对照：'),
+          '每张图都直接猜独立训练集 ' + L.training_eligible + ' 个视野的中位阳性率（' + val('protein') +
+          ' 为 ' + fmt(100 * L.baseline[val('protein')]) + '%），在当前测试范围平均错 ' +
+          fmt(reference.const_mae_pp) + ' pp。Baseline 是根据 H&E 图像做预测的基础版染色模型。');
+        const table = $('scores');
+        heading(table, [
+          ['模型'],
+          ['平均误差 MAE (pp)', '每个视野预测与实测阳性率相差几个百分点，再按区域和切片平均。1 pp 是 1 个百分点。'],
+          ['偏高 / 偏低 Bias (pp)', '用预测阳性率减去实测阳性率再取平均。正数表示偏高，负数表示偏低。'],
+          ['片内高低分辨力', '在每张切片内计算 Pearson r 和等级相关 Spearman ρ，再对有结果的切片取平均。越高越能分清哪些视野阳性率高。'],
+          ['细胞核检出率 & 分割影响', '检出率按预测核总数 ÷ 实测核总数计算。它反映数量接近程度，无法判断单个核是否找对。固定真实核框时沿用全部实测核。两种分割的误差在相同视野和判阳阈值下比较。'],
+        ]);
+        ['越小越准', '越接近 0 越好', '相关性 r / ρ，满分 1', '理想值 100%'].forEach((text,i) =>
+          table.rows[0].cells[i+1].append(el('small', text)));
+        for (const r of modelRows) {
+          const tr = el('tr');
+          const id = cell(tr, name(r.model), '锁定阈值 ' + fmt(r.threshold) +
+            (r.threshold === 0.5 ? '（未改动）' : ''));
+          if (winners.includes(r)) id.firstChild.append(el('span', winners.length === 1 ? '★ 最佳' : '★ 并列最佳', 'winner'));
+          if (modelsHaveDifferentCounts) id.append(el('small', '有效视野 ' + r.n_valid + ' 个'));
+          const td = cell(tr, Number.isFinite(r.mae_pp) ? fmt(r.mae_pp) + ' pp' : 'N/A');
+          td.append(el('small', '比猜常数' + errorComparison(r.gain_pp), r.gain_pp < -0.005 ? 'bad' : ''));
+          if (r.threshold === 0.5) td.append(el('small', '与默认 0.50 相同'));
+          else {
+            const original = stat('test', r.model, 'zero').mae_pp;
+            if (Number.isFinite(original) && Number.isFinite(r.mae_pp)) {
+              const change = r.mae_pp - original;
+              td.append(el('small', '比默认 0.50 ' + errorComparison(-change) +
+                '（' + fmt(original) + '→' + fmt(r.mae_pp) + '）', tone(change)));
+            }
+          }
+          const bias = Number.isFinite(r.bias_pp) ? Number(r.bias_pp.toFixed(2)) : null;
+          cell(tr, bias === null ? 'N/A' : (bias >= 0 ? '+' : '') + fmt(bias) + ' pp',
+            bias === null ? '' : bias > 0 ? '整体偏高' : bias < 0 ? '整体偏低' : '基本无偏');
+          cell(tr, 'r = ' + fmt(r.pearson), '等级相关 ρ = ' + fmt(r.spearman)).title =
+            '可计算切片数：r ' + r.pearson_slides + '，ρ ' + r.spearman_slides;
+          const drop = r.e2e_minus_fixed_mae_pp;
+          const seg = cell(tr, Number.isFinite(r.cell_count_ratio) ? fmt(100 * r.cell_count_ratio, 1) + '%' : 'N/A');
+          if (val('mode') === 'fixed') seg.append(el('small', '当前沿用全部真实核'));
+          seg.append(el('small', !Number.isFinite(drop) ? '换框对照暂无结果' :
+            Math.abs(drop) < 0.005 ? '借用真实核框，误差持平' :
+            '借用真实核框' + (drop > 0 ? '可少错 ' : '反而多错 ') + fmt(Math.abs(drop)) + ' pp'));
+          table.append(tr);
+        }
+      }
+      function svgNode(parent, tag, attrs, text) {
+        const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        attr(e, attrs);
+        if (text != null) e.textContent = text;
+        parent.append(e);
+        return e;
+      }
+      function plot(id, w, h, xDomain, yDomain, xTicks, yTicks, xLabel, yLabel, bottomMargin = 44) {
+        const host = $(id);
+        host.replaceChildren();
+        const svg = svgNode(host, 'svg', {
+          viewBox: '0 0 ' + w + ' ' + h,
+          role: 'img',
+          'aria-label': yLabel + '，横轴' + xLabel,
+        });
+        const left = 56,
+          right = w - 18,
+          top = 17,
+          bottom = h - bottomMargin;
+        const x = (v) => left + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * (right - left);
+        const y = (v) => bottom - ((v - yDomain[0]) / (yDomain[1] - yDomain[0])) * (bottom - top);
+        const line = (x1, y1, x2, y2, attrs) => svgNode(svg, 'line', { x1, y1, x2, y2, ...attrs });
+        const label = (a, b, t, attrs = {}) =>
+          svgNode(svg, 'text', { x: a, y: b, class: 'tick', 'text-anchor': 'middle', ...attrs }, t);
+        for (const t of yTicks) {
+          line(left, y(t), right, y(t), { class: 'grid' });
+          label(left - 6, y(t) + 4, t, { 'text-anchor': 'end' });
+        }
+        for (const [v, t] of xTicks) label(x(v), bottom + (id === 'bars' ? 32 : 15), t);
+        line(left, bottom, right, bottom, { class: 'axis' });
+        line(left, top, left, bottom, { class: 'axis' });
+        label((left + right) / 2, h - 5, xLabel);
+        label(14, (top + bottom) / 2, yLabel, { transform: 'rotate(-90 14 ' + (top + bottom) / 2 + ')' });
+        return { svg, x, y, line, label };
+      }
+      function legend(id, items) {
+        $(id).replaceChildren(
+          ...items.map(([t, c]) => {
+            const e = el('span', t);
+            e.style.setProperty('--c', c);
+            return e;
+          }),
+        );
+      }
+      function hover(node, txt, action) {
+        svgNode(node, 'title', {}, txt);
+        node.onpointermove = (e) => {
+          const t = $('tip');
+          t.textContent = txt;
+          t.hidden = false;
+          t.style.left = Math.min(e.clientX + 10, innerWidth - t.offsetWidth - 8) + 'px';
+          t.style.top = Math.max(0, e.clientY - 35) + 'px';
+        };
+        node.onpointerleave = () => {
+          $('tip').hidden = true;
+        };
+        if (action) {
+          node.classList.add('point');
+          node.onclick = () => {
+            $('tip').hidden = true;
+            action();
+          };
+          attr(node, { tabindex: 0, role: 'button', 'aria-label': txt });
+          node.onkeydown = (e) => {
+            if (e.key === 'Enter') node.onclick();
+          };
+        }
+      }
+      function ticks(lo, hi, n = 4) {
+        return Array.from({ length: n + 1 }, (_, i) => +(lo + ((hi - lo) * i) / n).toFixed(2));
+      }
+      function jump(key) {
+        if (![...$('testKey').options].some((o) => o.value === key)) return;
+        $('testKey').value = key;
+        renderTestStrip();
+        markPoint();
+        $('compare').scrollIntoView({ block: 'start' });
+      }
+      function markPoint() {
+        document
+          .querySelectorAll('#scatter [data-key]')
+          .forEach((n) => n.classList.toggle('selectedPoint', n.dataset.key === val('testKey')));
+      }
+      function diagnostics() {
+        const m = val('model'),
+          all = slices('test'),
+          rs = rows('test', m),
+          t = ticks(0, 100),
+          sc = plot(
+            'scatter',
+            440,
+            427,
+            [0, 100],
+            [0, 100],
+            t.map((v) => [v, v]),
+            t,
+            '实测阳性率 (%)',
+            '预测阳性率 (%)',
+          );
+        sc.line(sc.x(0), sc.y(0), sc.x(100), sc.y(100), { stroke: '#899a9f', 'stroke-dasharray': '5 4' });
+        for (const r of rs) {
+          const dot = svgNode(sc.svg, 'circle', {
+            cx: sc.x(r.gt),
+            cy: sc.y(r.pred),
+            r: 3.7,
+            fill: palette[all.indexOf(r.view.slide) % palette.length],
+            opacity: 0.86,
+            'data-key': r.key,
+          });
+          hover(dot, r.key + ' · 实测 ' + fmt(r.gt, 1) + '% · 预测 ' + fmt(r.pred, 1) + '%', () =>
+            jump(r.key),
+          );
+        }
+        if (!rs.length) sc.label(sc.x(50), sc.y(50), '当前筛选没有有效视野');
+        markPoint();
+        legend(
+          'slideKeys',
+          all.map((s, i) => [s, palette[i % palette.length]]),
+        );
+        const barRows = all.map((s) => stat('test', m, 'calibrated', s));
+        const vals = barRows.flatMap((r) => [r.mae_pp, r.bias_pp]).filter(Number.isFinite);
+        const lo = Math.floor(Math.min(0, ...vals) / 10) * 10;
+        const hi = Math.max(10, Math.ceil(Math.max(0, ...vals) / 10) * 10);
+        const bar = plot(
+          'bars', 440, 427, [-0.5, Math.max(0.5, all.length - 0.5)], [lo, hi],
+          all.map((s, i) => [i, s]), ticks(lo, hi, (hi - lo) / 10),
+          '测试切片', '平均误差 / 整体偏差 (pp)', 65,
+        );
+        bar.line(bar.x(-0.5), bar.y(0), bar.x(all.length - 0.5), bar.y(0), { class: 'axis' });
+        const offset = Math.min(22, 0.23 * (bar.x(1) - bar.x(0)));
+        for (const [i, r] of barRows.entries()) {
+          const opacity = val('slide') === '全部' || val('slide') === r.slide ? 1 : 0.42;
+          for (const [j, v] of [r.mae_pp, r.bias_pp].entries()) {
+            const x = bar.x(i) + (j === 0 ? -offset : offset);
+            if (!Number.isFinite(v)) {
+              bar.label(x, bar.y(0) - 5, 'N/A');
+              continue;
+            }
+            const node = svgNode(bar.svg, 'rect', {
+              x: x - offset * 0.68, y: Math.min(bar.y(v), bar.y(0)),
+              width: 1.36 * offset, height: Math.max(0.6, Math.abs(bar.y(v) - bar.y(0))),
+              fill: j === 0 ? '#18796d' : '#ba8050', opacity,
+            });
+            const displayed = (j === 1 && v > 0 ? '+' : '') + fmt(v, 1);
+            bar.label(x, bar.y(v) + (v < 0 ? 13 : -5), displayed, { class: 'tick bar-value', opacity });
+            hover(node, r.slide + ' · ' + (j ? '整体偏差 ' + sign(v) : '平均误差 ' + fmt(v)) + ' pp');
+          }
+        }
+      }
+      function pearson(rs) {
+        if (rs.length < 2) return null;
+        const a = mean(rs.map((r) => r.gt)),
+          b = mean(rs.map((r) => r.pred));
+        let xx = 0,
+          yy = 0,
+          xy = 0;
+        if (rs.every((r) => r.gt === rs[0].gt) || rs.every((r) => r.pred === rs[0].pred)) return null;
+        for (const r of rs) {
+          const x = r.gt - a,
+            y = r.pred - b;
+          xx += x * x;
+          yy += y * y;
+          xy += x * y;
+        }
+        return xx && yy ? xy / Math.sqrt(xx * yy) : null;
+      }
+      function searchMetric(rs, m, k, metric) {
+        const groups = new Map(),
+          j = D.proteins.indexOf(val('protein')),
+          rates = D.curves[m][val('mode')];
+        for (const r of rs) {
+          const s = r.view.slide;
+          if (!groups.has(s)) groups.set(s, []);
+          groups.get(s).push({ region: r.view.region, gt: r.gt, pred: 100 * rates[r.key][j][k] });
+        }
+        const values = [];
+        for (const group of groups.values()) {
+          if (metric === 'r') {
+            const v = pearson(group);
+            if (v != null) values.push(v);
+            continue;
+          }
+          const regions = [...new Set(group.map((r) => r.region))];
+          values.push(
+            mean(
+              regions.map((region) =>
+                mean(
+                  group
+                    .filter((r) => r.region === region)
+                    .map((r) => (metric === 'mae' ? Math.abs(r.pred - r.gt) : r.pred - r.gt)),
+                ),
+              ),
+            ),
+          );
+        }
+        return mean(values);
+      }
+      function curve() {
+        const metric = val('metric'),
+          rs = rows('tune', D.models[0]),
+          a = stat('tune', D.models[0]),
+          base = a.const_mae_pp;
+        const note = $('constantNote');
+        const reference = '猜常数基线' + (Number.isFinite(base) ? ' ' + fmt(base) + ' pp' : '');
+        const showBaseline = metric === 'mae' && Number.isFinite(base);
+        note.replaceChildren(
+          el('strong', showBaseline ? '横虚线（' + reference + '）' : reference + '（见平均误差图）'),
+          '就是“闭眼猜”：每张图都报独立训练集 ' + L.training_eligible + ' 个有效视野的中位阳性率。' +
+          '当前蛋白 ' + val('protein') + ' 的固定预测是 ' + fmt(100 * L.baseline[val('protein')]) + '%。' +
+          (showBaseline ? '曲线低于横虚线，表示模型平均比猜常数更准。低 1 pp，就是平均少错 1 个百分点。' : ''),
+        );
+        legend(
+          'curveKeys',
+          D.models.map((m, i) => [name(m) + '（选定 ' + fmt(threshold(m)) + '）', palette[i % palette.length]]),
+        );
+        if (!rs.length) {
+          noData($('curve'));
+          return;
+        }
+        const series = D.models.map((m) => grid.map((_, k) => searchMetric(rs, m, k, metric)));
+        const nums = series.flat().filter(Number.isFinite);
+        if (!nums.length) {
+          $('curve').replaceChildren(el('p', 'N/A · 当前范围没有可计算片内相关的切片。'));
+          return;
+        }
+        const lowest = Math.min(0, ...nums);
+        const highest = Math.max(metric === 'mae' ? base : 0, ...nums);
+        const step = [1, 2, 5, 10, 20, 25, 50].find(v => v >= (highest - lowest) / 5) || 50;
+        const lo = metric === 'r' ? -1 : Math.floor(lowest / step) * step;
+        const hi = metric === 'r' ? 1 : Math.max(lo + step, Math.ceil(highest / step) * step);
+        const yTicks = metric === 'r' ? [-1, 0, 1] : ticks(lo, hi, (hi - lo) / step);
+        const c = plot(
+          'curve',
+          850,
+          245,
+          [grid[0], grid.at(-1)],
+          [lo, hi],
+          [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.98].map((t) => [t, fmt(t)]),
+          yTicks,
+          '模型判阳阈值',
+          metric === 'r' ? '片内相关 r' : metric === 'mae' ? '平均误差 (pp)' : '整体偏差 (pp)',
+        );
+        c.line(c.x(0.5), c.y(lo), c.x(0.5), c.y(hi), { stroke: '#647e80', 'stroke-dasharray': '5 4' });
+        if (metric === 'mae' && base != null)
+          c.line(c.x(grid[0]), c.y(base), c.x(grid.at(-1)), c.y(base), {
+            stroke: '#726851',
+            'stroke-dasharray': '6 4',
+          });
+        for (const [i, m] of D.models.entries()) {
+          const color = palette[i % palette.length],
+            s = series[i];
+          let path = '',
+            prev = false;
+          s.forEach((v, j) => {
+            if (v == null) {
+              prev = false;
+              return;
+            }
+            path += (prev ? ' L' : ' M') + c.x(grid[j]) + ' ' + c.y(v);
+            prev = true;
+          });
+          const pick = () => {
+            $('stripModel').value = m;
+            renderTuneStrip();
+          };
+          const line = svgNode(c.svg, 'path', {
+            d: path,
+            fill: 'none',
+            stroke: color,
+            'stroke-width': 2.4,
+          });
+          hover(line, name(m) + ' · 点击查看同一视野的五档判阳结果', pick);
+          const t = threshold(m),
+            y = s[grid.indexOf(t)];
+          if (y != null) {
+            const dot = svgNode(c.svg, 'circle', {
+              cx: c.x(t),
+              cy: c.y(y),
+              r: 5,
+              fill: color,
+              stroke: 'white',
+              'stroke-width': 1.5,
+            });
+            hover(
+              dot,
+              name(m) + ' · 选定阈值 ' + fmt(t) + ' · ' + fmt(y) + (metric === 'r' ? '' : ' pp'),
+              pick,
+            );
+          }
+        }
+      }
+      function stability() {
+        const table = $('loso'),
+          slides = slices('tune');
+        const n = slides.length;
+        $('stabilityNote').textContent =
+          '为验证选定阈值换到新切片上是否靠谱，让 ' + n + ' 张片轮流参加“模拟考”：' +
+          '每次用其余 ' + (n - 1) + ' 张片选阈值，在留出的 1 张片上比较选定阈值与默认 0.50 的平均误差。' +
+          '下表固定统计全部调整片的端到端 TC+IF 视野。';
+        heading(table, [
+          ['模型'],
+          ['锁定给测试集的阈值'],
+          ['模拟考阈值波动'],
+          ['跨片平均效果'],
+          ...slides.map(s => ['留出 ' + s + ' 考',
+            '用另外 ' + (n - 1) + ' 张片选出阈值后，在 ' + s + ' 上测得的平均误差（MAE）变化。']),
+        ]);
+        const headers = table.rows[0].cells;
+        headers[1].append(el('small', '全部 ' + n + ' 片算出'));
+        headers[2].append(el('small', n + ' 次留片范围'));
+        headers[3].append(el('small', '较默认 0.50'));
+        for (const m of D.models) {
+          const tr = el('tr'), f = D.folds[m][val('protein')], all = Object.values(f);
+          const ts = all.map(v => v.threshold);
+          cell(tr, name(m));
+          cell(tr, fmt(threshold(m)));
+          cell(tr, ts.length ? fmt(Math.min(...ts)) + '–' + fmt(Math.max(...ts)) : 'N/A');
+          function comparison(before, after, note) {
+            if (before == null || after == null) { cell(tr, 'N/A'); return; }
+            const diff = after - before;
+            const change = Math.abs(diff) < 0.005 ? '误差持平' :
+              '误差' + (diff < 0 ? '降 ' : '升 ') + fmt(Math.abs(diff)) + ' pp';
+            const absolute = '默认 ' + fmt(before) + ' → 调后 ' + fmt(after) + ' pp';
+            const td = cell(tr, change, note || absolute);
+            td.firstChild.className = tone(diff);
+            td.title = '平均误差（MAE）：' + absolute;
+          }
+          comparison(mean(all.map(v => v.default)), mean(all.map(v => v.mae)));
+          for (const slide of slides) {
+            const v = f[slide];
+            comparison(v?.default, v?.mae, v ? '其余 ' + (n - 1) + ' 片选 ' + fmt(v.threshold) : '');
+          }
+          table.append(tr);
+        }
+      }
+      function prepareLockCsv() {
+        const data = [['模型', '蛋白', '锁定给测试集的判阳阈值']];
+        for (const m of D.models) {
+          for (const p of D.proteins) data.push([name(m), p, fmt(L.thresholds[m][p].threshold)]);
+        }
+        const csv = data.map(row => row.map(v => '"' + v.replaceAll('"', '""') + '"').join(',')).join('\r\n');
+        $('lockCsv').href = URL.createObjectURL(new Blob(['\uFEFF', csv, '\r\n'], {type: 'text/csv;charset=utf-8'}));
+      }
+      const cache = new Map();
+      let pending = Promise.resolve();
+      function cells(key) {
+        if (cache.has(key)) return cache.get(key);
+        const job = pending.then(
+          () =>
+            new Promise((resolve, reject) => {
+              const tag = el('script');
+              tag.src = 'views/' + encodeURIComponent(key) + '/cells.js';
+              tag.onload = () => {
+                resolve(window.cellView);
+                tag.remove();
+              };
+              tag.onerror = () => {
+                tag.remove();
+                cache.delete(key);
+                reject(Error('无法读取 ' + key + ' 的细胞轮廓'));
+              };
+              document.head.append(tag);
+            }),
+        );
+        pending = job.catch(() => {});
+        cache.set(key, job);
+        if (cache.size > 16) cache.delete(cache.keys().next().value);
+        return job;
+      }
+      function enlarge(fig) {
+        const copy = fig.cloneNode(true),
+          old = fig.querySelector('canvas');
+        if (old) copy.querySelector('canvas').getContext('2d').drawImage(old, 0, 0);
+        $('big').replaceChildren(copy);
+        $('zoom').showModal();
+      }
+      function tile(key, protein, arm, t, mode, meta, title, caption = true) {
+        const fig = el('figure', null, 'tile'),
+          box = el('div', null, 'photo'),
+          img = el('img');
+        img.src =
+          'views/' + encodeURIComponent(key) + '/' + (arm === 'he' ? 'he' : arm + '_' + protein) + '.jpg';
+        img.alt = title + ' · ' + key;
+        img.width = 320;
+        img.style.height = 'auto';
+        fig.append(el('b', title), box);
+        box.append(img);
+        if (arm !== 'he') {
+          const fixed = mode === 'fixed' && arm !== 'gt',
+            src = meta[arm],
+            lines = fixed ? meta.gt.lines : src.lines,
+            scores = fixed ? src.fixed : src.scores,
+            j = D.proteins.indexOf(protein),
+            cv = el('canvas', null, 'overlay');
+          cv.width = cv.height = 320;
+          box.append(cv);
+          const ctx = cv.getContext('2d');
+          let pos = 0;
+          for (const [i, row] of scores.entries()) {
+            const yes = row[j] >= t;
+            if (yes) pos++;
+            ctx.strokeStyle = yes ? '#ffe14a' : '#e7e9ed66';
+            ctx.lineWidth = yes ? 1.8 : 0.65;
+            for (const path of lines[i]) {
+              ctx.beginPath();
+              path.forEach(([x, y], j) =>
+                j ? ctx.lineTo(x + 0.5, y + 0.5) : ctx.moveTo(x + 0.5, y + 0.5),
+              );
+              ctx.closePath();
+              ctx.stroke();
+            }
+          }
+          if (typeof caption === 'function') fig.append(caption(pos, scores.length));
+          else if (caption)
+            fig.append(
+              el(
+                'figcaption',
+                (scores.length ? fmt((100 * pos) / scores.length, 1) + '%' : 'N/A') +
+                  ' · 阳性 ' +
+                  pos +
+                  ' / ' +
+                  scores.length +
+                  ' 个核 · 阈值 ' +
+                  fmt(t),
+              ),
+            );
+        }
+        attr(box, { role: 'button', tabindex: 0, 'aria-label': '放大 ' + title });
+        box.onclick = () => enlarge(fig);
+        box.onkeydown = (e) => {
+          if (e.key === 'Enter') enlarge(fig);
+        };
+        return fig;
+      }
+      async function paint(host, key, draw) {
+        const token = Symbol();
+        host.ticket = token;
+        host.replaceChildren();
+        if (!key) {
+          noData(host);
+          return;
+        }
+        try {
+          const data = await cells(key);
+          if (host.ticket === token && host.isConnected) draw(data);
+        } catch (e) {
+          if (host.ticket === token) host.textContent = e.message;
+        }
+      }
+      function renderTestStrip() {
+        const key = val('testKey'),
+          p = val('protein'),
+          mode = val('mode'),
+          host = $('testStrip');
+        paint(host, key, (meta) => {
+          for (const arm of ['he', 'gt', ...D.models])
+            host.append(
+              tile(
+                key,
+                p,
+                arm,
+                arm === 'gt' || arm === 'he' ? 0.5 : threshold(arm),
+                mode,
+                meta,
+                arm === 'he' ? 'H&E 原图' : arm === 'gt' ? '真实 CODEX' : name(arm),
+              ),
+            );
+        });
+      }
+      function renderTuneStrip() {
+        const key = val('tuneKey'),
+          m = val('stripModel'),
+          p = val('protein'),
+          mode = val('mode'),
+          t = threshold(m),
+          host = $('tuneStrip');
+        const values = [0.2, 0.35, 0.5, 0.65, 0.8];
+        if (!values.includes(t)) {
+          let candidates = values.filter((x) => x !== 0.5);
+          const nearest = candidates.sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+          values[values.indexOf(nearest)] = t;
+        }
+        values.sort((a, b) => a - b);
+        const reference = $('tuneReference');
+        reference.hidden = true;
+        $('stripNote').textContent = '';
+        paint(host, key, (meta) => {
+          const j = D.proteins.indexOf(p);
+          const gtTotal = meta.gt.scores.length;
+          const gtThreshold = L.contract.gt_threshold;
+          const gtPos = meta.gt.scores.filter(row => row[j] >= gtThreshold).length;
+          const gtPct = 100 * gtPos / gtTotal;
+          reference.textContent = '当前视野（' + key + '）真实 CODEX 实测结果：阳性率 ' + fmt(gtPct, 1) +
+            '%（' + gtPos + ' / ' + gtTotal + ' 个核，实测阈值 ' + fmt(gtThreshold) + '）';
+          reference.hidden = false;
+          const total = (mode === 'fixed' ? meta[m].fixed : meta[m].scores).length;
+          $('stripNote').textContent = '五张图细胞轮廓总数相同（共 ' + total +
+            ' 个核）。改变判阳阈值只决定哪些细胞被判为阳性：亮黄粗框 = 阳性，灰白细框 = 阴性。';
+          for (const x of values) {
+            const title = x === t ? '选定阈值 ' + fmt(x) + ' ★' + (x === gtThreshold ? '（同默认）' : '') :
+              (x === gtThreshold ? '默认阈值 ' : '阈值 ') + fmt(x);
+            const fig = tile(key, p, m, x, mode, meta, title, (pos, n) => {
+              const rate = 100 * pos / n;
+              const diff = Number((rate - gtPct).toFixed(1));
+              const note = el('figcaption');
+              note.append(el('span', '预测 ' + fmt(rate, 1) + '%（' + pos + ' / ' + n + ' 核）'),
+                el('span', '较真实 ' + (diff >= 0 ? '+' : '') + fmt(diff, 1) + ' pp'));
+              return note;
+            });
+            if (x === t) fig.classList.add('selected');
+            host.append(fig);
+          }
+        });
+      }
+      function cases() {
+        const m = val('model'),
+          p = val('protein'),
+          mode = val('mode'),
+          rs = rows('test', m),
+          host = $('cases');
+        host.replaceChildren();
+        $('caseModel').textContent = name(m) + ' · ' + p;
+        for (const b of $('bands').children) b.setAttribute('aria-pressed', b.dataset.band === band);
+        if (!rs.length) {
+          noData(host);
+          return;
+        }
+        const mid = median(rs.map((r) => Math.abs(r.error)));
+        function order(r) {
+          const e = Math.abs(r.error);
+          return band === 'middle' ? Math.abs(e - mid) : band === 'worst' ? -e : e;
+        }
+        for (const r of rs
+          .sort((a, b) => order(a) - order(b) || a.key.localeCompare(b.key))
+          .slice(0, 5)) {
+          const card = el('article', null, 'case'),
+            info = el('div'),
+            images = el('div', null, 'triptych');
+          host.append(card);
+          card.append(info, images);
+          info.append(el('h3', r.view.slide + ' · ' + r.view.region));
+          info.append(
+            el(
+              'span',
+              (r.error > 0 ? '偏高 ' : r.error < 0 ? '偏低 ' : '持平 ') + sign(r.error) + ' pp',
+              'badge ' + (r.error < 0 ? 'under' : ''),
+            ),
+          );
+          if (mode === 'e2e')
+            info.append(el('span', '预测核数为实测的 ' + fmt((100 * r.k) / r.n, 0) + '%', 'badge count'));
+          paragraph(info, '实测 ' + fmt(r.gt, 1) + '%（' + r.g + '/' + r.n + '）');
+          paragraph(info, '预测 ' + fmt(r.pred, 1) + '%（' + r.p + '/' + r.k + '）');
+          const details = el('details');
+          details.append(
+            el('summary', '技术参数'),
+            el(
+              'small',
+              r.key +
+                ' · H&E 上下文原点 (' +
+                r.view.x +
+                ', ' +
+                r.view.y +
+                ') · 中心 320 × 320 像素 · 同窗共用实测 P99.9 色阶上限，DAPI ' +
+                fmt(r.view.caps.DAPI, 1) +
+                '、' +
+                p +
+                ' ' +
+                fmt(r.view.caps[p], 1) +
+                '。',
+            ),
+          );
+          info.append(details);
+          const link = el('button', '定位到四模型对照');
+          link.onclick = () => jump(r.key);
+          info.append(link);
+          paint(images, r.key, (meta) => {
+            for (const arm of ['he', 'gt', m])
+              images.append(
+                tile(
+                  r.key,
+                  p,
+                  arm,
+                  arm === m ? threshold(m) : 0.5,
+                  mode,
+                  meta,
+                  arm === 'he' ? 'H&E' : arm === 'gt' ? '真实 CODEX' : '模型预测',
+                  false,
+                ),
+              );
+          });
+        }
+      }
+      function render() {
+        const isTune = tab === 'tune';
+        renderMethods(isTune);
+        $('tune').hidden = !isTune;
+        $('test').hidden = isTune;
+        $('toTune').setAttribute('aria-pressed', isTune);
+        $('toTest').setAttribute('aria-pressed', !isTune);
+        options(
+          'slide',
+          ['全部', ...slices(tab)].map((s) => [s, s]),
+        );
+        const rs = rows(tab, D.models[0]);
+        options(
+          isTune ? 'tuneKey' : 'testKey',
+          rs.map((r) => [r.key, r.key]),
+        );
+        const ex = rs[0],
+          guess = 100 * L.baseline[val('protein')];
+        $('example').textContent = ex
+          ? '以 ' +
+            ex.key +
+            ' 为例，这一窗实测 ' +
+            fmt(ex.gt) +
+            '%。猜常数会报 ' +
+            fmt(guess) +
+            '%，这个视野猜错 ' +
+            fmt(Math.abs(guess - ex.gt)) +
+            ' 个百分点。'
+          : '';
+        if (isTune) {
+          const purpose = el('p');
+          purpose.append(el('strong', '本页目的：'), '真实 CODEX 固定以 ' + fmt(L.contract.gt_threshold) +
+            ' 作为细胞判阳标准。本页在 ' + slices('tune').length + ' 张调整片（共 ' + L.tuning_common +
+            ' 个有效视野，已剔除真实细胞核少于 ' + L.contract.min_cells + ' 个的视野）上，' +
+            '为当前蛋白的每个模型寻找平均误差最小的判阳阈值，锁定后直接用于下一页“测试集”。');
+          $('tuneIntro').replaceChildren(purpose, el('p', '当前筛选显示 ' + rs.length +
+            ' 个视野，仅用于按区域或切片查看结果。锁定给测试集的阈值始终取自全部调整片。', 'plotNote'));
+          curve();
+          stability();
+          renderTuneStrip();
+        } else {
+          renderScores();
+          diagnostics();
+          renderTestStrip();
+          cases();
+        }
+      }
+      options(
+        'protein',
+        D.proteins.map((p) => [p, p]),
+      );
+      for (const id of ['model', 'stripModel'])
+        options(
+          id,
+          D.models.map((m) => [m, name(m)]),
+        );
+      prepareLockCsv();
+      if (D.tuneOnly) {
+        $('toTest').hidden = true;
+        $('testLink').hidden = true;
+      }
+      $('toTest').onclick = () => {
+        tab = 'test';
+        render();
+      };
+      $('toTune').onclick = () => {
+        tab = 'tune';
+        render();
+      };
+      for (const id of ['protein', 'region', 'slide', 'mode']) $(id).onchange = render;
+      $('model').onchange = () => {
+        diagnostics();
+        cases();
+      };
+      $('metric').onchange = curve;
+      $('stripModel').onchange = $('tuneKey').onchange = renderTuneStrip;
+      $('testKey').onchange = () => {
+        renderTestStrip();
+        markPoint();
+      };
+      $('bands').onclick = (e) => {
+        if (e.target.dataset.band) {
+          band = e.target.dataset.band;
+          cases();
+        }
+      };
+      $('opacity').oninput = () => {
+        document.documentElement.style.setProperty('--opacity', val('opacity') / 100);
+        $('opVal').textContent = val('opacity') + '%';
+      };
+      $('closeZoom').onclick = () => $('zoom').close();
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !['INPUT', 'SELECT', 'BUTTON', 'SUMMARY'].includes(e.target.tagName)) {
+          e.preventDefault();
+          document.body.classList.add('hideContours');
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') document.body.classList.remove('hideContours');
+      });
+      window.addEventListener('blur', () => document.body.classList.remove('hideContours'));
+      function renderMethods(isTune) {
+        $('methods').replaceChildren();
+        for (const text of [
+          '按整张切片划分训练、调整、测试。统计仅含肿瘤核心区（TC）和浸润前沿（IF）。实测 Nimbus 分数 ≥ 0.50 的细胞记为阳性，阳性核数除以该窗合格核数得到阳性率。',
+          '训练常数按蛋白分别计算。把每个合格训练视野的实测阳性率从低到高排列，取中位数；所有新视野都报这个固定值。它衡量完全不看图也能达到的误差。',
+          isTune ? '在全部调整片的端到端 TC+IF 视野中比较判阳阈值。0.05 至 0.90 每隔 0.05 试一次，另试 0.92、0.94、0.96、0.98。若平均误差相同（容差 10⁻¹² pp），先选最接近 0.50 的阈值，再选较低者。测试集和固定真实核框均沿用锁定阈值。' :
+          '每个模型、每种蛋白的判阳阈值都已在调整集选定。测试时沿用锁定阈值，再与同一批视野上默认 0.50 的成绩对照。',
+          '实测核数至少 ' +
+            L.contract.min_cells +
+            ' 个才入选。MAE、Bias、常数误差、实测均值先在片内各区域对窗口等权，再对有数据的区域等权，最后对切片等权。实测中位数直接取筛选后共同窗口的中位数。',
+          (isTune ? '比较默认阈值与锁定阈值、端到端与固定真实核框时，用同一批有效视野。' :
+            '比较默认与锁定阈值、模型自己的核框与真实核框时，使用同一批有效视野。') +
+            (isTune ? '某模型预测零核时，该窗的比例缺失；核数比仍计入这类合格窗。' : '某模型在一个视野中预测出零个核时，该视野无法计算阳性率，但仍计入细胞核检出率的分母。') + '片内相关按切片单独计算，再对有定义的片等权。少于两窗或序列恒定时显示 N/A。',
+          'Mesmer 从 DAPI 分核，按最近核向外扩 3 µm，形成图中用于打分的细胞轮廓。端到端用预测 DAPI 分割并给预测蛋白打分。固定真实核框在相同预测蛋白图上改用 CODEX 实测掩膜。比较两种 MAE 可看出换框后误差的变化。颜色深浅用于看图，亮黄或灰白轮廓由 Nimbus 分数判定。1 pp 表示 1 个百分点。',
+        ])
+          paragraph($('methods'), text);
+      }
+      render();
+    </script>
+  </body>
+</html>
