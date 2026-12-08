@@ -1,0 +1,31 @@
+name: Publish TC-IF report
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Read verified report assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir parts site
+          gh release download report-580788ba4322 -R "$GITHUB_REPOSITORY" --pattern 'report.part-*' --dir parts
+          cat parts/report.part-* > report.tar.gz
+          echo '580788ba43224ead254ec87b919693dd18f56b47e5f6d03cded1ce1b91c9f394  report.tar.gz' | sha256sum --check
+          tar -xzf report.tar.gz -C site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
